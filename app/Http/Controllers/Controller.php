@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
+use Illuminate\Support\Facades\Http;
 
 class Controller extends BaseController
 {
@@ -31,7 +32,7 @@ class Controller extends BaseController
     }
 
     public function handleGoogleRedirect(){
-        $scopes = [];
+        $scopes = ['https://www.googleapis.com/auth/gmail.readonly'];
         $parameters = [
             'access_type' => 'offline',
             'prompt'=>'consent'
@@ -59,6 +60,14 @@ class Controller extends BaseController
 
         $refreshToken = $user->refreshToken;
         $accessToken = $user->token;
+
+        $headers = [
+            'Authorization' => 'Bearer ' . $accessToken,
+            'Accept' => 'application/json',
+        ];
+
+        $response = Http::withHeaders($headers)
+            ->get('https://www.googleapis.com/gmail/v1/users/me/messages');
 
         dd($email, $refreshToken, $accessToken);
 
