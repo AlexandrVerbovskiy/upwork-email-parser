@@ -30,26 +30,37 @@ class Controller extends BaseController
         return redirect()->to('/')->with('success', 'Login to the account is complete');
     }
 
+    public function handleGoogleRedirect(){
+        $scopes = [];
+        $parameters = [
+            'access_type' => 'offline',
+            'prompt'=>'consent'
+        ];
+        return Socialite::driver('google')->scopes($scopes)->with($parameters)->redirect();
+    }
+
     public function handleGoogleCallback()
     {
         $driver = Socialite::driver("google");
         $user = $driver->user();
 
+
         if (!$user) {
             return back()->withInput()->with('error', 'Please try google authorization again');
         }
 
-        $user = $user->user;
-        $email = $user["email"];
+        $email = $user->email;
 
         $userScrappingDb = ScrappingEmails::getByEmail($email);
 
-        if ($userScrappingDb) {
+        /*if ($userScrappingDb) {
             return back()->withInput()->with('error', "User wasn't found with email $email");
-        }
+        }*/
 
         $refreshToken = $user->refreshToken;
         $accessToken = $user->token;
+
+        dd($email, $refreshToken, $accessToken);
 
         ScrappingEmails::updateTokensByEmail($email, $refreshToken, $accessToken);
 

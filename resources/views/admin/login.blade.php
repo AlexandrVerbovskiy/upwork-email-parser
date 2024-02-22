@@ -1,6 +1,7 @@
 @include("layouts.header")
 <div class="flex justify-center items-center h-screen">
-    <form class="w-full max-w-sm mx-auto"
+    <div class="bg-white rounded-lg p-8 shadow-lg w-full max-w-sm mx-auto">
+        <form class="w-full max-w-sm mx-auto"
           novalidate="novalidate"
           id="kt_sign_in_form"
           method="POST"
@@ -17,12 +18,12 @@
 
         <div class="mb-4">
             <input type="text" {{ old('email') }} placeholder="Email" name="email" autocomplete="off"
-                   class="w-full px-3 py-2 border rounded-lg bg-gray-100 focus:outline-none focus:border-blue-500"/>
+                   class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"/>
         </div>
 
         <div class="mb-4">
             <input type="password" placeholder="Password" name="password" autocomplete="off"
-                   class="w-full px-3 py-2 border rounded-lg bg-gray-100 focus:outline-none focus:border-blue-500"/>
+                   class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"/>
         </div>
 
         <div class="mb-4">
@@ -48,5 +49,6 @@
             </button>
         </div>
     </form>
+    </div>
 </div>
 @include("layouts.footer")
