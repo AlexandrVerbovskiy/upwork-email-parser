@@ -34,7 +34,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/auth/google/callback', [Controller::class, 'handleGoogleCallback']);
+Route::get('/google-login/callback', [Controller::class, 'handleGoogleCallback']);
 
 Route::middleware([IsAuth::class])->namespace('\App\Http\Controllers')->group(function () {
     Route::post('/logout', 'Controller@logout')->name('logout');
