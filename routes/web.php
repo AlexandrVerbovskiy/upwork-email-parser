@@ -25,9 +25,7 @@ Route::middleware('guest')->namespace('\App\Http\Controllers')->group(function (
 
     Route::post('/admin/login', 'Controller@adminLogin')->name('admin.login');
 
-    Route::post('/google-login', function () {
-        return Socialite::driver('google')->redirect();
-    })->name('google.login');
+    Route::get('/google-login', [Controller::class, 'handleGoogleRedirect'])->name('google.login');
 });
 
 Route::get('/', function () {
