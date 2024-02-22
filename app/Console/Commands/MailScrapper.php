@@ -2,19 +2,15 @@
 
 namespace App\Console\Commands;
 
-use App\Http\Controllers\Api\TrelloController;
-use Dotenv\Util\Str;
-use GuzzleHttp\Client;
-use GuzzleHttp\RequestOptions;
+use Google_Client;
+use Google_Service_Gmail;
+
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\DomCrawler\Crawler;
 
 class MailScrapper extends Command
 {
 
-    protected $signature = 'command:mail';
+    protected $signature = 'command:mail-scrapper';
 
     private $limitations = [
         "upwork" => [
@@ -70,29 +66,35 @@ class MailScrapper extends Command
 
     public function handle()
     {
-        $limitations = $this->limitations;
-        $script_url = env("MAIN_GOOGLE_SCRIPT_LINK");
+        $client = new Google_Client();
+        $client->setAuthConfig(base_path('google-client-secret.json'));
+        $client->addScope(Google_Service_Gmail::GMAIL_READONLY);
+        $client->setAccessType('offline');
 
-        $send_data = [
-            "timeout" => 60,
-            "verify" => false,
-            "Content-Type" => "application/json",
-            RequestOptions::JSON => [
-                "limitations" => $limitations,
-                "timeFilter" => 60 * 60000
-            ]
-        ];
+        $refreshToken = '1//0clTaVDlh1aDjCgYIARAAGAwSNwF-L9Ir7NoO8bOhg9ECGemJCjIWXDB7cjxawvGaAd1BPYCbWN-NbV7KGzaYf6TKhd-xJ21ff64';
+        $client->refreshToken($refreshToken);
+        $accessToken = $client->getAccessToken();
 
-        $client = new Client();
-        $res = $client->post($script_url, $send_data);
-        $res = json_decode($res->getBody()->getContents(), true);
-
-        if (array_key_exists("error", $res)) {
-            $filename = random_bytes(10);
-            $time = now()->setTimezone('Europe/Kiev')->format('Y-m-d H:i:s');
-            Storage::put("messages-fails/not-parsing-error/" . $filename . "_" . $time . ".txt", $time . ": " . $res["error"]);
+        if ($accessToken['expires_in'] <= 60) {
+            var_dump("updated");
+            $client->fetchAccessTokenWithRefreshToken($refreshToken);
+            $accessToken = $client->getAccessToken();
         }
 
-        dd($res);
+        $gmailService = new Google_Service_Gmail($client);
+
+        $oneHourAgo = date('Y-m-d\TH:i:s', strtotime('-1 hour'));
+
+        $listParams = [
+            'q' => "after:$oneHourAgo",
+            'maxResults' => 10
+        ];
+
+        $messages = $gmailService->users_messages->listUsersMessages('me', $listParams);
+
+        foreach ($messages->getMessages() as $message) {
+            dd($message);
+            $messageId = $message->getId();
+        }
     }
 }
