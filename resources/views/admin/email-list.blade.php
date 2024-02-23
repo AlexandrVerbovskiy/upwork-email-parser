@@ -1,6 +1,5 @@
 @include("layouts.header")
 
-<!-- Popup for creating a new entry -->
 <div id="createPopup"
      class="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-gray-100 bg-opacity-50 hidden"
      style="z-index: 999;">
@@ -22,7 +21,7 @@
         </div>
     </div>
 </div>
-<!-- Popup for confirming deletion -->
+
 <div id="deletePopup"
      class="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-gray-100 bg-opacity-50 hidden"
      style="z-index: 999;">
@@ -58,7 +57,6 @@
             <tr class="border-b">
                 <th class="text-left p-3 px-5">ID</th>
                 <th class="text-left p-3 px-5">Email</th>
-                <th class="text-left p-3 px-5">Has Access Token</th>
                 <th class="text-left p-3 px-5">Has Refresh Token</th>
                 <th class="text-left p-3 px-5">Actions</th>
             </tr>
@@ -68,7 +66,6 @@
                 <tr class="border-b hover:bg-gray-100" data-id="{{$row->id}}">
                     <td class="p-3 px-5">{{ $row->id }}</td>
                     <td class="p-3 px-5">{{ $row->email }}</td>
-                    <td class="p-3 px-5">{{ $row->access_token ? 'Yes' : 'No' }}</td>
                     <td class="p-3 px-5">{{ $row->refresh_token ? 'Yes' : 'No' }}</td>
                     <td class="p-3 px-5">
                         <button onclick="showDeletePopup('{{ $row->id }}')" class="text-red-500 hover:text-red-700">
@@ -81,7 +78,6 @@
         </table>
     </div>
 </div>
-@include("layouts.footer")
 
 <script>
     function showPopup(id) {
@@ -121,7 +117,6 @@
                     `<tr class="border-b hover:bg-gray-100" data-id="${id}">
                         <td class="p-3 px-5">${id}</td>
                         <td class="p-3 px-5">${email}</td>
-                        <td class="p-3 px-5">No</td>
                         <td class="p-3 px-5">No</td>
                         <td class="p-3 px-5">
                             <button onclick="showDeletePopup(${id})" class="text-red-500 hover:text-red-700">Delete</button>
@@ -163,3 +158,5 @@
             });
     }
 </script>
+
+@include("layouts.footer")

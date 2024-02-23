@@ -33,16 +33,9 @@
             </label>
         </div>
 
-        @if (session('error'))
-            <div class="mb-4">
-                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"
-                     role="alert">
-                    {{ session('error') }}
-                </div>
-            </div>
-        @endif
+            @include("layouts.error")
 
-        <div class="mb-4">
+            <div class="mb-4">
             <button type="submit" id="kt_sign_in_submit"
                     class="w-full px-4 py-2 bg-blue-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:bg-blue-700">
                 <span class="indicator-label">Sign In</span>

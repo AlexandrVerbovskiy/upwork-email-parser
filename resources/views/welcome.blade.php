@@ -29,6 +29,9 @@
         <div class="w-full max-w-sm px-4 py-8 bg-white rounded-lg shadow-lg text-center">
             <h2 class="text-2xl font-semibold text-gray-800 mb-2">Welcome to Our Website!</h2>
             <p class="text-gray-600 mb-12">Sign in so the bot can read your messages</p>
+
+            @include("layouts.error")
+
             <a href="{{ route('google.login') }}"
                class="block w-full px-4 py-3 bg-red-500 text-white font-semibold rounded-lg shadow-md hover:bg-red-700 focus:outline-none focus:bg-red-700">
                 Sign In with Google

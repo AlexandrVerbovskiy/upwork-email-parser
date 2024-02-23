@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ScrappingEmails;
 use App\Models\User;
+use App\Services\GmailScrapperService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\Request;
@@ -31,11 +32,12 @@ class Controller extends BaseController
         return redirect()->to('/')->with('success', 'Login to the account is complete');
     }
 
-    public function handleGoogleRedirect(){
+    public function handleGoogleRedirect()
+    {
         $scopes = ['https://www.googleapis.com/auth/gmail.readonly'];
         $parameters = [
             'access_type' => 'offline',
-            'prompt'=>'consent'
+            'prompt' => 'consent'
         ];
         return Socialite::driver('google')->scopes($scopes)->with($parameters)->redirect();
     }
@@ -47,31 +49,26 @@ class Controller extends BaseController
 
 
         if (!$user) {
-            return back()->withInput()->with('error', 'Please try google authorization again');
+            return redirect("/")->withInput()->with('error', 'Please try google authorization again');
         }
 
         $email = $user->email;
 
         $userScrappingDb = ScrappingEmails::getByEmail($email);
 
-        /*if ($userScrappingDb) {
-            return back()->withInput()->with('error', "User wasn't found with email $email");
-        }*/
+        if ($userScrappingDb) {
+            return redirect("/")->withInput()->with('error', "User wasn't found with email $email");
+        }
 
         $refreshToken = $user->refreshToken;
-        $accessToken = $user->token;
 
-        $headers = [
-            'Authorization' => 'Bearer ' . $accessToken,
-            'Accept' => 'application/json',
-        ];
+        $correctRefreshToken = GmailScrapperService::checkAccessRefreshToken($refreshToken);
 
-        $response = Http::withHeaders($headers)
-            ->get('https://www.googleapis.com/gmail/v1/users/me/messages');
+        if (!$correctRefreshToken) {
+            return redirect("/")->withInput()->with('error', 'When logging in to the account, give permission to use your Gmail to read emails');
+        }
 
-        dd($email, $refreshToken, $accessToken);
-
-        ScrappingEmails::updateTokensByEmail($email, $refreshToken, $accessToken);
+        ScrappingEmails::updateTokensByEmail($email, $refreshToken);
 
         $userByEmail = User::getByEmail($email);
 

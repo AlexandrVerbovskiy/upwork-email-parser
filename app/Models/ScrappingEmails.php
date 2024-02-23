@@ -13,13 +13,12 @@ class ScrappingEmails extends Model
     protected $fillable = [
         'email',
         'refresh_token',
-        'access_token',
     ];
 
-    public static function updateTokensByEmail($email, $refreshToken, $accessToken)
+    public static function updateTokensByEmail($email, $refreshToken)
     {
         self::where("email", $email)
-            ->update(["email" => $email, "refresh_token" => $refreshToken, "access_token" => $accessToken]);
+            ->update(["email" => $email, "refresh_token" => $refreshToken]);
     }
 
     public static function getByEmail($email)
@@ -32,12 +31,6 @@ class ScrappingEmails extends Model
         if(!self::getByEmail($email)) {
             return self::insertGetId(["email" => $email]);
         }
-    }
-
-    public static function setAccessTokenByEmail($email, $accessToken)
-    {
-        self::where("email", $email)
-            ->update(["access_token" => $accessToken]);
     }
 
     public static function deleteById($id)

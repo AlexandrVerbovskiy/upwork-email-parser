@@ -14,7 +14,6 @@ return new class extends Migration {
             $table->id();
             $table->string('email');
             $table->string('refresh_token')->nullable()->default(null);
-            $table->string('access_token')->nullable()->default(null);
             $table->timestamps();
         });
     }
