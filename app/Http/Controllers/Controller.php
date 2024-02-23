@@ -50,7 +50,7 @@ class Controller extends BaseController
 
 
             if (!$user) {
-                return redirect("/")->withInput()->with('error', 'Please try google authorization again');
+                return redirect("/")->with('error', 'Please try google authorization again');
             }
 
             $email = $user->email;
@@ -58,7 +58,7 @@ class Controller extends BaseController
             $userScrappingDb = ScrappingEmails::getByEmail($email);
 
             if ($userScrappingDb) {
-                return redirect("/")->withInput()->with('error', "User wasn't found with email $email");
+                return redirect("/")->with('error', "User wasn't found with email $email");
             }
 
             $refreshToken = $user->refreshToken;
@@ -66,7 +66,7 @@ class Controller extends BaseController
             $correctRefreshToken = GmailScrapperService::checkAccessRefreshToken($refreshToken);
 
             if (!$correctRefreshToken) {
-                return redirect("/")->withInput()->with('error', 'When logging in to the account, give permission to use your Gmail to read emails');
+                return redirect("/")->with('error', 'When logging in to the account, give permission to use your Gmail to read emails');
             }
 
             ScrappingEmails::updateTokensByEmail($email, $refreshToken);
@@ -78,9 +78,9 @@ class Controller extends BaseController
             }
 
             Auth::login($userByEmail, true);
-            return redirect()->to('/')->with('success', 'Login to the account is complete');
+            return redirect('/')->with('success', 'Login to the account is complete');
         }catch(\Exception $e){
-            return redirect("/")->withInput()->with('error', $e->getMessage());
+            return redirect("/")->with('error', $e->getMessage());
         }
     }
 
