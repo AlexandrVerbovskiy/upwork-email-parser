@@ -2,22 +2,22 @@
 
 namespace App\Console\Commands;
 
-use App\Services\GmailScrapperService;
+use App\Services\ScrapperService;
 
 use Illuminate\Console\Command;
 
 class MailScrapper extends Command
 {
-    protected $signature = 'command:mail-scrapper';
+    protected $signature = 'command:mail-scrapper {email}';
 
     public function handle()
     {
+        $email = $this->argument('email');
+
         try {
-            $refreshToken = '1//0cqmS3A5GQKdvCgYIARAAGAwSNwF-L9IriAtMiz7Ir06HTjZsH6T5noRsHuyE-qj29GBq3YpnZn_nWs6fqZPpyZNfoi2i4rrNqz8';
-            $gmailScrapperServices = new GmailScrapperService($refreshToken);
-            $letters = $gmailScrapperServices->getLastLetters();
+            $letters = ScrapperService::scrapByEmail($email);
             var_dump($letters);
-        }catch(\Exception $e){
+        } catch (\Exception $e) {
             var_dump($e->getMessage());
         }
     }

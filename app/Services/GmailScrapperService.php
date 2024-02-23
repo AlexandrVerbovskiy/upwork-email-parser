@@ -60,7 +60,7 @@ class GmailScrapperService
             ],
 
 
-        ],
+        ]
     ];
 
     public function __construct($refreshToken)
@@ -101,7 +101,6 @@ class GmailScrapperService
 
     private function letterBody($payload)
     {
-        $bodyType = null;
         $body = $payload->getBody();
         $body = $this->decodeBody($body['data']);
 
@@ -111,7 +110,6 @@ class GmailScrapperService
             foreach ($parts as $part) {
                 if ($part['body'] && $part['body']->data) {
                     $body = $this->decodeBody($part['body']->data);
-                    $bodyType = "text";
                     break;
                 }
 
@@ -119,7 +117,6 @@ class GmailScrapperService
                     foreach ($part['parts'] as $p) {
                         if ($p['mimeType'] === 'text/html' && $p['body']) {
                             $body = $this->decodeBody($p['body']->data);
-                            $bodyType = "html";
                             break;
                         }
                     }
@@ -130,12 +127,11 @@ class GmailScrapperService
             }
         }
 
-        if (!$bodyType) {
-            $bodyType = "text";
+        if (!$body) {
             $body = "";
         }
 
-        return ["bodyType" => $bodyType, "body" => $body];
+        return $body;
     }
 
     public function getLastLetters()
@@ -144,8 +140,8 @@ class GmailScrapperService
 
         $gmailService = new Google_Service_Gmail($this->client);
 
-        $oneHourAgo = strtotime('-60 minute');
-        $query = 'after:' . $oneHourAgo . " is:unread";
+        $lastTime = strtotime('-60 minute');
+        $query = 'after:' . $lastTime . " is:unread";
 
         $listParams = [
             'q' => $query,
@@ -156,6 +152,8 @@ class GmailScrapperService
         $messages = $gmailService->users_messages->listUsersMessages('me', $listParams);
 
         $res = [];
+
+        var_dump("Total messages: ", count($messages->getMessages()));
 
         foreach ($messages->getMessages() as $message) {
             $messageId = $message->getId();
@@ -193,15 +191,14 @@ class GmailScrapperService
                 continue;
             }
 
-            $bodyInfo = $this->letterBody($payload);
+            $body = $this->letterBody($payload);
 
             $res[] = [
                 "from" => $from,
                 "subject" => $subject,
                 "letterType"=>$letterType,
-                "body" => $bodyInfo["body"],
                 "letterPlatform"=>$letterPlatform,
-                "bodyType" => $bodyInfo["bodyType"]
+                "body" => $body,
             ];
         }
 

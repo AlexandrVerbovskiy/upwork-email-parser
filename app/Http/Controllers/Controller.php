@@ -55,9 +55,10 @@ class Controller extends BaseController
 
             $email = $user->email;
 
+
             $userScrappingDb = ScrappingEmails::getByEmail($email);
 
-            if ($userScrappingDb) {
+            if (!$userScrappingDb) {
                 return redirect("/")->with('error', "User wasn't found with email $email");
             }
 
