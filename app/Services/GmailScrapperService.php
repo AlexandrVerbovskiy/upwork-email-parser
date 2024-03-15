@@ -4,7 +4,6 @@ namespace App\Services;
 
 use Google_Client;
 use Google_Service_Gmail;
-use function PHPUnit\Framework\throwException;
 
 class GmailScrapperService
 {
