@@ -6,21 +6,21 @@ use Symfony\Component\DomCrawler\Crawler;
 
 class UpworkLetterParserService
 {
-    private static function getLetterContentTable($letterHtml)
+    private static function getLetterContentTableRows($letterHtml, $dopSelector = ' table[class*="card-box"]>tbody>tr>td>table>tbody>tr')
     {
+        $baseSelectorPart = 'table[class*="card-box"][class*="first"]';
         $crawler = new Crawler($letterHtml);
-        return $crawler->filter('table[class*="card-box"][class*="first"] table[class*="card-box"]>tbody>tr>td>table');
+        return $crawler->filter($baseSelectorPart.$dopSelector);
     }
 
     public static function newMessageParse($letterHtml)
     {
-        $contentTable = self::getLetterContentTable($letterHtml);
-        $contentTableRows = $contentTable->children("tbody>tr");
+        $contentTableRows = self::getLetterContentTableRows($letterHtml);
 
         $infoTr = $contentTableRows->eq(2);
 
         $messageDiv = $infoTr->children("td>div")->first();
-        $message = $messageDiv?->text();
+        $message = $messageDiv->text();
 
         $senderInfoTable = $infoTr->children("td>table>tbody>tr>td>table");
         $senderNameTd = $senderInfoTable->children("tbody>tr>td")->eq(1);
@@ -29,7 +29,7 @@ class UpworkLetterParserService
 
         $replyLinkTr = $contentTableRows->eq(3);
         $replyLink = $replyLinkTr->filter("a")->first();
-        $replyLinkAttr = $replyLink?->attr("href");
+        $replyLinkAttr = $replyLink->attr("href");
 
         return ["sender" => $senderName, "message" => $message, "link" => $replyLinkAttr];
     }
@@ -43,8 +43,7 @@ class UpworkLetterParserService
 
     public static function newOfferParse($letterHtml)
     {
-        $contentTable = self::getLetterContentTable($letterHtml);
-        $contentTableRows = $contentTable->children("tbody>tr");
+        $contentTableRows = self::getLetterContentTableRows($letterHtml);
 
         $offerMessageTr = $contentTableRows->eq(1);
         $offerMessage = $offerMessageTr->text();
@@ -56,16 +55,17 @@ class UpworkLetterParserService
         $jobPosting = self::offerDetail($offerDetailsTable, 2);
         $contractTitle = self::offerDetail($offerDetailsTable, 3);
 
-        $offerExpireTr = $contentTableRows->eq(-2);
+        $offerExpireTr = $contentTableRows->eq($contentTableRows->count() - 2);
+
         $acceptLink = $offerExpireTr->filter("a")->first();
-        $acceptLinkAttr = $acceptLink?->attr("href");
+        $acceptLinkAttr = $acceptLink->attr("href");
         $offerExpireText = $offerExpireTr->text();
         $offerExpireDate = null;
 
         $offerMilestoneTr = $contentTableRows->eq(3);
         $offerMilestone = null;
 
-        if ($offerMilestoneTr != $offerExpireTr) {
+        if ($offerMilestoneTr->outerHtml() != $offerExpireTr->outerHtml()) {
             $offerMilestone = $offerMilestoneTr->text();
         }
 
@@ -77,11 +77,208 @@ class UpworkLetterParserService
             "client" => $client,
             "freelancer" => $freelancer,
             "jobPosting" => $jobPosting,
-            "contractTitle" => $contractTitle,
+            "contract" => $contractTitle,
             "milestone" => $offerMilestone,
             "expire" => $offerExpireDate,
             "link" => $acceptLinkAttr,
             "message" => $offerMessage
+        ];
+    }
+
+    public static function contractStarted($letterHtml)
+    {
+        $contentTableRows = self::getLetterContentTableRows($letterHtml);
+
+        $mainInfoTr = $contentTableRows->eq(3);
+        $link = $mainInfoTr->filter("a")->first();
+        $contractLink = $link->attr("href");
+
+        $message = $mainInfoTr->text();
+        $offerName = null;
+        $startDate = null;
+        $freelancer = null;
+
+        if (preg_match('/Your freelancer (.*?) has a contract/', $message, $matches)) {
+            $freelancer = $matches[1];
+        }
+
+        if (preg_match('/has a contract for (.*?) that started on/', $message, $matches)) {
+            $offerName = $matches[1];
+        }
+
+        if (preg_match('/that started on (.*?)\./', $message, $matches)) {
+            $startDate = $matches[1];
+        }
+
+        return [
+            "offer" => $offerName,
+            "freelancer" => $freelancer,
+            "startDate" => $startDate,
+            "link" => $contractLink,
+            "message" => $message
+        ];
+    }
+
+    public static function changedOfferStatus($letterHtml)
+    {
+        $contentTableRows = self::getLetterContentTableRows($letterHtml);
+
+        $mainInfoTr = $contentTableRows->eq(2);
+        $link = $mainInfoTr->filter("a")->first();
+        $contractLink = $link->attr("href");
+        $message = $mainInfoTr->text();
+        $offerName = null;
+
+        if (preg_match('/for the contract (.*?)\./', $message, $matches)) {
+            $offerName = $matches[1];
+        }
+
+        $messageParts = explode(" ", $message);
+        $clientName = $messageParts[0] . " " . $messageParts[1];
+
+        return [
+            "offer" => $offerName,
+            "link" => $contractLink,
+            "message" => $message,
+            "client" => $clientName
+        ];
+    }
+
+    public static function profileInvite($letterHtml)
+    {
+        $contentTableRows = self::getLetterContentTableRows($letterHtml);
+
+        $mainInfoTr = $contentTableRows->eq(1);
+        $message = $contentTableRows->eq(3)->text();
+
+        $mainInfoTrText = $mainInfoTr->text();
+        $freelancer = null;
+
+        if (preg_match('/(.*?) has been invited/', $mainInfoTrText, $matches)) {
+            $freelancer = $matches[1];
+        }
+
+        $leadInfoTr = $contentTableRows->eq(4);
+        $leadInfoLink = $leadInfoTr->children("td>a")->first();
+
+        $leadLinkHref = $leadInfoLink->attr("href");
+        $lead = $leadInfoLink->text();
+
+        $leadDescription = explode("… more", $leadInfoTr->children("td>table td")->text())[0];
+
+        $leadPriceInfoTr = $contentTableRows->eq(5);
+
+        $priceInfo = [];
+
+        $leadPriceInfoTr->filter('[role="row"]')->each(function ($row) use (&$priceInfo) {
+            if (!$row->filter('[role="cell"]')->count()) return;
+
+            $key = $row->filter('[role="cell"]')->eq(0)->text();
+            $val = $row->filter('[role="cell"]')->eq(1)->text();
+            $priceInfo[$key] = $val;
+        });
+
+        $leadLinksTr = $contentTableRows->eq(7);
+
+        $acceptLink = $leadLinksTr->filter("a")->eq(0);
+        $acceptLinkHref = $acceptLink->attr("href");
+        $rejectLink = $leadLinksTr->filter("a")->eq(1);
+        $rejectLinkHref = $rejectLink->attr("href");
+
+        return [
+            "leadDescription" => $leadDescription,
+            "leadLink" => $leadLinkHref,
+            "lead" => $lead,
+            "freelancer" => $freelancer,
+            "message" => $message,
+            "rejectLink" => $rejectLinkHref,
+            "acceptLink" => $acceptLinkHref,
+            "priceInfo" => $priceInfo
+        ];
+    }
+
+    public static function changedComment($letterHtml)
+    {
+        $contentTableRows = self::getLetterContentTableRows($letterHtml);
+        $messageRow = $contentTableRows->eq(2);
+
+        $message = $messageRow->text();
+        $messageParts = explode(" ", $message);
+        $messageOwner = $messageParts[0] . " " . $messageParts[1];
+
+        $contractLink = $messageRow->filter("a")->first();
+        $contractLinkHref = $contractLink->attr("href");
+        $contractName = $contractLink->text();
+
+        return [
+            "link" => $contractLinkHref,
+            "message" => $message,
+            "sender" => $messageOwner,
+            "offer" => $contractName
+        ];
+    }
+
+    public static function contractClosed($letterHtml)
+    {
+        $contentTableRows = self::getLetterContentTableRows($letterHtml, ">tbody>tr>td>table>tbody>tr>td>table>tbody>tr");
+        $messageRow = $contentTableRows->eq(3);
+        $message = $messageRow->text();
+
+        $contractName = null;
+        $endDate = null;
+
+        if (preg_match('/your contract for (.*?) ended on /', $message, $matches)) {
+            $contractName = $matches[1];
+        }
+
+        if (preg_match('/ ended on (.*?)\./', $message, $matches)) {
+            $endDate = $matches[1];
+        }
+
+        $priceInfo = [];
+
+        $leadPriceInfoTr = $contentTableRows->eq(4);
+        $leadPriceInfoTr->filter('[role="row"]')->each(function ($row) use (&$priceInfo) {
+            if (!$row->filter('[role="cell"]')->count()) return;
+
+            $key = $row->filter('[role="cell"]')->eq(0)->text();
+            $val = $row->filter('[role="cell"]')->eq(1)->text();
+            $priceInfo[$key] = $val;
+        });
+
+        $feedbackBtnTr = $contentTableRows->eq(6);
+        $feedbackLink = $feedbackBtnTr->filter("a")->first();
+        $feedbackLinkHref = $feedbackLink->attr("href");
+
+        return [
+            "feedbackLink" => $feedbackLinkHref,
+            "priceInfo" => $priceInfo,
+            "offer" => $contractName,
+            "endDate" => $endDate
+        ];
+    }
+
+    public static function contractStopped($letterHtml)
+    {
+        $contentTableRows = self::getLetterContentTableRows($letterHtml);
+        $messageRow = $contentTableRows->eq(3);
+        $message = $messageRow->text();
+
+        $client = null;
+        $contract = null;
+
+        if (preg_match('/with your contract with (.*?) \(/', $message, $matches)) {
+            $client = $matches[1];
+        }
+
+        if (preg_match("/with your contract with $client \((.*?) \/ ID # /", $message, $matches)) {
+            $contract = $matches[1];
+        }
+
+        return [
+            "message" => $message,
+            "offer" => $contract,
+            "client" => $client
         ];
     }
 }
