@@ -70,6 +70,8 @@ class GmailScrapperService
         $client->setAccessType('offline');
         $client->refreshToken($refreshToken);
 
+        var_dump($refreshToken);
+
         $this->client = $client;
         $this->refreshToken = $refreshToken;
     }
@@ -78,7 +80,7 @@ class GmailScrapperService
     {
         $accessToken = $this->client->getAccessToken();
 
-        if(!$accessToken){
+        if (!$accessToken) {
             throw new \Exception("Invalid refresh token");
         }
 
@@ -139,7 +141,8 @@ class GmailScrapperService
 
         $gmailService = new Google_Service_Gmail($this->client);
 
-        $lastTime = strtotime('-60 minute');
+        //$lastTime = strtotime('-60 minute');
+        $lastTime = strtotime('-7200 minute');
         $query = 'after:' . $lastTime . " is:unread";
 
         $listParams = [
@@ -195,16 +198,21 @@ class GmailScrapperService
             $res[] = [
                 "from" => $from,
                 "subject" => $subject,
-                "letterType"=>$letterType,
-                "letterPlatform"=>$letterPlatform,
+                "letterType" => $letterType,
+                "letterPlatform" => $letterPlatform,
                 "body" => $body,
             ];
         }
 
-        return $res;
+        return array_map(fn($info) => ["from" => $info["from"],
+            "subject" => $info["subject"],
+            "letterType" => $info["letterType"],
+            "letterPlatform" => $info["letterPlatform"]
+        ], $res);
     }
 
-    public static function checkAccessRefreshToken($refreshToken){
+    public static function checkAccessRefreshToken($refreshToken)
+    {
         try {
             $client = new Google_Client();
             $client->setAuthConfig(base_path('google-client-secret.json'));
@@ -225,7 +233,7 @@ class GmailScrapperService
 
             $gmailService->users_messages->listUsersMessages('me', $listParams);
             return true;
-        }catch(\Exception $e){
+        } catch (\Exception $e) {
             return false;
         }
     }
