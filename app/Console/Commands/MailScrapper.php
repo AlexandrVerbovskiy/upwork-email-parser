@@ -16,7 +16,7 @@ class MailScrapper extends Command
 
         try {
             $letters = ScrapperService::scrapByEmail($email);
-            var_dump($letters);
+            var_dump($letters[0]);
         } catch (\Exception $e) {
             var_dump($e->getMessage());
         }

@@ -14,7 +14,7 @@ class GmailScrapperService
         "upwork" => [
             [
                 "sender_filter" => "@upwork.com",
-                "subject_filter" => "You have unread messages about the job Specific Community Web application development",
+                "subject_filter" => "You have unread messages about the job ",
                 "type" => "unread_message"
             ],
             [
@@ -94,42 +94,22 @@ class GmailScrapperService
         $rawData = $body;
         $sanitizedData = strtr($rawData, '-_', '+/');
         $decodedMessage = base64_decode($sanitizedData);
+
         if (!$decodedMessage) {
             $decodedMessage = FALSE;
         }
+
         return $decodedMessage;
     }
 
     private function letterBody($payload)
     {
-        $body = $payload->getBody();
-        $body = $this->decodeBody($body['data']);
+        $parts = $payload->getParts();
 
-        if (!$body) {
-            $parts = $payload->getParts();
-
-            foreach ($parts as $part) {
-                if ($part['body'] && $part['body']->data) {
-                    $body = $this->decodeBody($part['body']->data);
-                    break;
-                }
-
-                if ($part['parts'] && !$body) {
-                    foreach ($part['parts'] as $p) {
-                        if ($p['mimeType'] === 'text/html' && $p['body']) {
-                            $body = $this->decodeBody($p['body']->data);
-                            break;
-                        }
-                    }
-                }
-                if ($body) {
-                    break;
-                }
-            }
-        }
-
-        if (!$body) {
-            $body = "";
+        if (empty($parts)) {
+            $body = base64_decode(strtr($payload->body->data, '-_', '+/'));
+        } else {
+            $body = base64_decode(strtr($parts[1]->body->data, '-_', '+/'));
         }
 
         return $body;
@@ -147,7 +127,7 @@ class GmailScrapperService
 
         $listParams = [
             'q' => $query,
-            'maxResults' => 10,
+            'maxResults' => 20,
             'includeSpamTrash' => true
         ];
 
@@ -181,7 +161,13 @@ class GmailScrapperService
 
             foreach ($this->limitations as $platform => $limits) {
                 foreach ($limits as $limit) {
-                    if (str_contains($subject, $limit["subject_filter"]) && str_contains($from, $limit["sender_filter"])) {
+                    $low_subject = strtolower($subject);
+                    $low_subject_filter = strtolower($limit["subject_filter"]);
+
+                    $low_from = strtolower($from);
+                    $low_sender_filter = strtolower($limit["sender_filter"]);
+
+                    if (str_contains($low_subject, $low_subject_filter) && str_contains($low_from, $low_sender_filter)) {
                         $letterType = $limit["type"];
                         $letterPlatform = $platform;
                         break;
@@ -204,11 +190,7 @@ class GmailScrapperService
             ];
         }
 
-        return array_map(fn($info) => ["from" => $info["from"],
-            "subject" => $info["subject"],
-            "letterType" => $info["letterType"],
-            "letterPlatform" => $info["letterPlatform"]
-        ], $res);
+        return $res;
     }
 
     public static function checkAccessRefreshToken($refreshToken)
