@@ -110,6 +110,10 @@ class GmailScrapperService
             $body = base64_decode(strtr($parts[1]->body->data, '-_', '+/'));
         }
 
+        if($body) {
+            $body = str_replace("\r\n", "", $body);
+        }
+
         return $body;
     }
 

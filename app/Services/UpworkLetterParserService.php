@@ -6,11 +6,44 @@ use Symfony\Component\DomCrawler\Crawler;
 
 class UpworkLetterParserService
 {
-    private static function getLetterContentTableRows($letterHtml, $dopSelector = ' table[class*="card-box"]>tbody>tr>td>table>tbody>tr')
+    private static function generateTbodyVariants($str, $index, $currentVariant, &$variants)
     {
+        if ($index == strlen($str)) {
+            $variants[] = $currentVariant;
+            return;
+        }
+
+        // Перевіряємо, чи поточний символ - "tbody"
+        if (substr($str, $index, 5) == "tbody") {
+            self::generateTbodyVariants($str, $index + 5, $currentVariant, $variants);
+        }
+
+        self::generateTbodyVariants($str, $index + 5, $currentVariant . "tbody>", $variants);
+    }
+
+    private static function getAllTbodyVariants($str)
+    {
+        $variants = [];
+        self::generateTbodyVariants($str, 0, "", $variants);
+        return implode(",", $variants);
+    }
+
+    private static function getLetterContentTableRows($letterHtml, $dopSelector = null, $children = false)
+    {
+        if($dopSelector === null){
+            $dopSelector = self::getAllTbodyVariants('table[class*="card-box"]>tbody>tr>td>table>tbody>tr');
+            dd($dopSelector);
+        }
+
         $baseSelectorPart = 'table[class*="card-box"][class*="first"]';
         $crawler = new Crawler($letterHtml);
-        return $crawler->filter($baseSelectorPart.$dopSelector);
+        $resFilter = $crawler->filter($baseSelectorPart);
+
+        if ($children) {
+            return $resFilter->children($dopSelector);
+        }
+
+        return $resFilter->filter($dopSelector);
     }
 
     public static function newMessageParse($letterHtml)
@@ -20,10 +53,14 @@ class UpworkLetterParserService
         $infoTr = $contentTableRows->eq(2);
 
         $messageDiv = $infoTr->children("td>div")->first();
+        dd($messageDiv->outerHtml());
+
         $message = $messageDiv->text();
 
-        $senderInfoTable = $infoTr->children("td>table>tbody>tr>td>table");
-        $senderNameTd = $senderInfoTable->children("tbody>tr>td")->eq(1);
+        $senderInfoTable = $infoTr->children("td>table>tbody>tr>td>table, td>table>tr>td>table");
+
+        $senderNameTd = $senderInfoTable->children("tbody>tr>td, tr>td")->eq(1);
+
         $senderNameDiv = $senderNameTd->children("div")->first();
         $senderName = $senderNameDiv->text();
 
@@ -220,7 +257,9 @@ class UpworkLetterParserService
 
     public static function contractClosed($letterHtml)
     {
-        $contentTableRows = self::getLetterContentTableRows($letterHtml, ">tbody>tr>td>table>tbody>tr>td>table>tbody>tr");
+        $contentTableRows = self::getLetterContentTableRows($letterHtml,
+            "tbody>tr>td>table>tbody>tr>td>table>tbody>tr",
+            true);
         $messageRow = $contentTableRows->eq(3);
         $message = $messageRow->text();
 
@@ -282,7 +321,8 @@ class UpworkLetterParserService
         ];
     }
 
-    public static function autoParser($type, $letterHtml){
+    public static function autoParser($type, $letterHtml)
+    {
         return match ($type) {
             "unread_message" => self::newMessageParse($letterHtml),
             "new_offer" => self::newOfferParse($letterHtml),
