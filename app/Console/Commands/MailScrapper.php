@@ -20,7 +20,6 @@ class MailScrapper extends Command
             $testLetter = $letters[0];
             $res = UpworkLetterParserService::autoParser($testLetter["letterType"], $testLetter["body"]);
             var_dump($res);
-
         } catch (\Exception $e) {
             var_dump($e->getMessage());
         }

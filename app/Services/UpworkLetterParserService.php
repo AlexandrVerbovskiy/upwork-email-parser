@@ -6,33 +6,29 @@ use Symfony\Component\DomCrawler\Crawler;
 
 class UpworkLetterParserService
 {
-    private static function generateTbodyVariants($str, $index, $currentVariant, &$variants)
+    public static function getAllTbodyVariants($str)
     {
-        if ($index == strlen($str)) {
-            $variants[] = $currentVariant;
-            return;
+        $parts = explode("tbody>", $str);
+        $prevVariants = [$parts[0]];
+        $newVariants = [];
+
+        for ($i = 1; $i < count($parts); $i++) {
+            foreach ($prevVariants as $prev) {
+                $newVariants[] = $prev . "tbody>" . $parts[$i];
+                $newVariants[] = $prev . $parts[$i];
+            }
+
+            $prevVariants = $newVariants;
+            $newVariants = [];
         }
 
-        // Перевіряємо, чи поточний символ - "tbody"
-        if (substr($str, $index, 5) == "tbody") {
-            self::generateTbodyVariants($str, $index + 5, $currentVariant, $variants);
-        }
-
-        self::generateTbodyVariants($str, $index + 5, $currentVariant . "tbody>", $variants);
-    }
-
-    private static function getAllTbodyVariants($str)
-    {
-        $variants = [];
-        self::generateTbodyVariants($str, 0, "", $variants);
-        return implode(",", $variants);
+        return implode(", ", $prevVariants);
     }
 
     private static function getLetterContentTableRows($letterHtml, $dopSelector = null, $children = false)
     {
-        if($dopSelector === null){
+        if ($dopSelector === null) {
             $dopSelector = self::getAllTbodyVariants('table[class*="card-box"]>tbody>tr>td>table>tbody>tr');
-            dd($dopSelector);
         }
 
         $baseSelectorPart = 'table[class*="card-box"][class*="first"]';
@@ -57,9 +53,9 @@ class UpworkLetterParserService
 
         $message = $messageDiv->text();
 
-        $senderInfoTable = $infoTr->children("td>table>tbody>tr>td>table, td>table>tr>td>table");
+        $senderInfoTable = $infoTr->children(self::getAllTbodyVariants("td>table>tbody>tr>td>table"));
 
-        $senderNameTd = $senderInfoTable->children("tbody>tr>td, tr>td")->eq(1);
+        $senderNameTd = $senderInfoTable->children(self::getAllTbodyVariants("tbody>tr>td"))->eq(1);
 
         $senderNameDiv = $senderNameTd->children("div")->first();
         $senderName = $senderNameDiv->text();
@@ -258,7 +254,7 @@ class UpworkLetterParserService
     public static function contractClosed($letterHtml)
     {
         $contentTableRows = self::getLetterContentTableRows($letterHtml,
-            "tbody>tr>td>table>tbody>tr>td>table>tbody>tr",
+            self::getAllTbodyVariants("tbody>tr>td>table>tbody>tr>td>table>tbody>tr"),
             true);
         $messageRow = $contentTableRows->eq(3);
         $message = $messageRow->text();
