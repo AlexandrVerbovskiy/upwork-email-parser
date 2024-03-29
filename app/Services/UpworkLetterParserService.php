@@ -281,4 +281,18 @@ class UpworkLetterParserService
             "client" => $client
         ];
     }
+
+    public static function autoParser($type, $letterHtml){
+        return match ($type) {
+            "unread_message" => self::newMessageParse($letterHtml),
+            "new_offer" => self::newOfferParse($letterHtml),
+            "started_offer" => self::contractStarted($letterHtml),
+            "accepted_offer_request" => self::changedOfferStatus($letterHtml),
+            "invited_profile" => self::profileInvite($letterHtml),
+            "changed_feedback" => self::changedComment($letterHtml),
+            "ended_offer" => self::contractClosed($letterHtml),
+            "stopped_offer" => self::contractStopped($letterHtml),
+            default => [],
+        };
+    }
 }

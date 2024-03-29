@@ -27,11 +27,11 @@ class GmailScrapperService
                 "subject_filter" => "Your freelancer's contract has started",
                 "type" => "started_offer"
             ],
-            [
+            /*[
                 "sender_filter" => "donotreply@upwork.com",
                 "subject_filter" => "Meeting with ",
                 "type" => "meeting"
-            ],
+            ],*/
             [
                 "sender_filter" => "donotreply@upwork.com",
                 "subject_filter" => " accepted your milestone change request",
@@ -55,10 +55,8 @@ class GmailScrapperService
             [
                 "sender_filter" => "donotreply@upwork.com",
                 "subject_filter" => "Your contract is on hold",
-                "type" => "stoped_offer"
+                "type" => "stopped_offer"
             ],
-
-
         ]
     ];
 

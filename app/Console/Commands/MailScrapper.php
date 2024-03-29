@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Services\ScrapperService;
 
+use App\Services\UpworkLetterParserService;
 use Illuminate\Console\Command;
 
 class MailScrapper extends Command
@@ -16,7 +17,10 @@ class MailScrapper extends Command
 
         try {
             $letters = ScrapperService::scrapByEmail($email);
-            var_dump($letters[0]);
+            $testLetter = $letters[0];
+            $res = UpworkLetterParserService::autoParser($testLetter["letterType"], $testLetter["body"]);
+            var_dump($res);
+
         } catch (\Exception $e) {
             var_dump($e->getMessage());
         }
