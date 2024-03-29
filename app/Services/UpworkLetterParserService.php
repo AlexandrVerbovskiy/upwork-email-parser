@@ -33,13 +33,12 @@ class UpworkLetterParserService
 
         $baseSelectorPart = 'table[class*="card-box"][class*="first"]';
         $crawler = new Crawler($letterHtml);
-        $resFilter = $crawler->filter($baseSelectorPart);
 
         if ($children) {
-            return $resFilter->children($dopSelector);
+            return $crawler->filter($baseSelectorPart)->children($dopSelector);
+        } else {
+            return $crawler->filter($baseSelectorPart . " " . $dopSelector);
         }
-
-        return $resFilter->filter($dopSelector);
     }
 
     public static function newMessageParse($letterHtml)
@@ -49,7 +48,6 @@ class UpworkLetterParserService
         $infoTr = $contentTableRows->eq(2);
 
         $messageDiv = $infoTr->children("td>div")->first();
-        dd($messageDiv->outerHtml());
 
         $message = $messageDiv->text();
 
